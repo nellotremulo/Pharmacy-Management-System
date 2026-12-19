@@ -10,6 +10,12 @@ A full-stack **Pharmacy Management System** built with **Spring Boot**, **React 
 
 ---
 
+## 🔁 CI/CD
+
+Every push and pull request to `main` is built and tested with GitHub Actions. See [CICD.md](CICD.md) for the pipeline description.
+
+---
+
 ## 📐 System Architecture
 
 ```
