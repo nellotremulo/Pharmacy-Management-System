@@ -41,6 +41,7 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
+                                "/actuator/health",      // <- container/orchestrator health checks
                                 "/error"                 // <- allow error path to avoid 403 loops
                         ).permitAll()
                         .anyRequest().authenticated()
