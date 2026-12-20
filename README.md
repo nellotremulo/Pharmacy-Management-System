@@ -14,6 +14,10 @@ A full-stack **Pharmacy Management System** built with **Spring Boot**, **React 
 
 Every push and pull request to `main` is built and tested with GitHub Actions. See [CICD.md](CICD.md) for the pipeline description.
 
+## 🐳 Docker
+
+The backend ships as a multi-arch Docker image built and published by CI; `docker-compose.yml` runs it with MySQL. See [Docker.md](Docker.md).
+
 ---
 
 ## 📐 System Architecture
