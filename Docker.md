@@ -42,6 +42,13 @@ Services: `db` (MySQL 8.0) and `backend`.
 
 The original `docker/docker-compose.yml` had `MYSQL_ROOT_PASSWORD: root` in plain text and published port 3306 on the host; it was replaced.
 
+### Verified locally
+- both containers `healthy`; `/actuator/health` returns `UP`; app runs as `uid=999(app)`; `/app` not writable;
+- no password in `docker inspect`;
+- user registered, then `down` + `up`: login still works (volume);
+- `stop db`: health `DOWN`, login fails; `start db`: app reconnects, `UP`;
+- `SIGTERM` to the app: restarted by `on-failure` (`docker kill` does not, it counts as a manual stop).
+
 ## CI/CD: docker-build.yml
 
 1. Triggered by `workflow_run` when the **CI** workflow completes on `main`; the job runs only if it **succeeded**, so untested code is never published (also `workflow_dispatch`).
