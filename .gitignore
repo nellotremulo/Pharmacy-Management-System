@@ -43,3 +43,6 @@ frontend/.vite/
 .env
 .env.local
 .env.*.local
+
+# Docker secrets (local only)
+secrets/
