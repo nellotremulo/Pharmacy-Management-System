@@ -14,15 +14,16 @@ RUN --mount=type=cache,target=/root/.m2 mvn -B -q package -DskipTests \
  && cp target/pharmacy-backend-*.jar /src/app.jar
 
 # ---------- Stage 2: runtime ----------
-# Small JRE-only image (no compiler, no Maven, no sources).
-FROM eclipse-temurin:17-jre-alpine
+# JRE-only image (no compiler, no Maven, no sources). The Ubuntu variant is
+# used because the Alpine one is published for amd64 only (no arm64).
+FROM eclipse-temurin:17-jre
 
 LABEL org.opencontainers.image.title="medicare-pharmacy-backend" \
       org.opencontainers.image.source="https://github.com/nellotremulo/Pharmacy-Management-System" \
       org.opencontainers.image.licenses="MIT"
 
 # Least privilege: dedicated unprivileged user, no shell login.
-RUN addgroup -S app && adduser -S -G app -s /sbin/nologin app
+RUN groupadd --system app && useradd --system --gid app --shell /usr/sbin/nologin app
 WORKDIR /app
 COPY --from=build --chown=app:app /src/app.jar app.jar
 USER app
@@ -33,7 +34,7 @@ EXPOSE 8082
 
 # Docker flags the container as unhealthy if the app stops answering.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
-  CMD wget -qO- http://localhost:${SERVER_PORT}/actuator/health | grep -q '"UP"' || exit 1
+  CMD curl -fsS http://localhost:${SERVER_PORT}/actuator/health | grep -q '"UP"' || exit 1
 
 # exec: the JVM becomes PID 1 and receives SIGTERM for a graceful shutdown.
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
