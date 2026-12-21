@@ -27,7 +27,7 @@ Two stages: **build** (`maven:3.9-eclipse-temurin-17`) compiles the jar; **runti
 | Shell as PID 1 swallowing `SIGTERM` | `exec java ...`: the JVM is PID 1 and shuts down gracefully |
 | Unknown image provenance | OCI labels (`title`, `source`, `licenses`) |
 
-The Alpine JRE was tried first but it is published for **amd64 only**, so the `linux/arm64` build failed; the Ubuntu-based image is multi-arch.
+The Alpine JRE is **amd64-only** (the arm64 build failed), so the Ubuntu-based JRE is used.
 
 ## docker-compose.yml
 
@@ -56,7 +56,7 @@ The original `docker/docker-compose.yml` had `MYSQL_ROOT_PASSWORD: root` in plai
 3. QEMU + Buildx build for `linux/amd64` and `linux/arm64`, with the GitHub Actions layer cache.
 4. Logs in with `DOCKER_USERNAME` / `DOCKER_PASSWORD` (an access token, not the password) from GitHub Secrets and pushes `latest` and `sha-<commit>` tags. Without the secrets the image is still built, only not pushed.
 
-Image: [`aniellotremulo/medicare-backend`](https://hub.docker.com/r/aniellotremulo/medicare-backend) (`latest`, `sha-<commit>`; amd64 + arm64). Use it instead of a local build with `DOCKER_IMAGE=aniellotremulo/medicare-backend:latest docker compose up -d --no-build`.
+Image: [`aniellotremulo/medicare-backend`](https://hub.docker.com/r/aniellotremulo/medicare-backend) (`latest`, `sha-<commit>`; amd64 + arm64). Run it without building: `DOCKER_IMAGE=aniellotremulo/medicare-backend docker compose up -d --no-build`.
 
 ## Audit of the reference workflow (SorrentoMarina)
 
@@ -68,4 +68,4 @@ Image: [`aniellotremulo/medicare-backend`](https://hub.docker.com/r/aniellotremu
 
 ## Orchestration (Lab 2b)
 
-The image exposes a health endpoint, reads configuration from environment variables and secrets, keeps no state on disk and stops cleanly on `SIGTERM`, so it can be used as-is in a Kubernetes Deployment with liveness/readiness probes on `/actuator/health`.
+The image has a health endpoint, takes config from env vars and secrets, is stateless and stops cleanly on `SIGTERM`: ready for a Kubernetes Deployment with probes on `/actuator/health`.
