@@ -61,7 +61,7 @@ Image: [`aniellotremulo/medicare-backend`](https://hub.docker.com/r/aniellotremu
 ## Audit of the reference workflow (SorrentoMarina)
 
 - Builds the jar with Maven on the runner **and** relies on it inside the image: two build paths; here the Dockerfile builds the jar itself, so local and CI builds are identical.
-- Tags `latest` and a literal `version-tag`: not traceable. Here each image also gets the commit SHA tag.
+- Fixed tags `latest` and `jakarta-ee10`: not traceable to a commit. Here each image also gets the commit SHA tag.
 - No `permissions:` block, so the default token permissions apply; here `contents: read`.
 - Uses `setup-java@v4` / `actions/cache@v4`, deprecated (Node 20 runtime); here current major versions.
 - Good practices kept: `workflow_run` gate on CI success, secrets for Docker Hub, Buildx cache, multi-arch build.
