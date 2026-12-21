@@ -56,7 +56,7 @@ The original `docker/docker-compose.yml` had `MYSQL_ROOT_PASSWORD: root` in plai
 3. QEMU + Buildx build for `linux/amd64` and `linux/arm64`, with the GitHub Actions layer cache.
 4. Logs in with `DOCKER_USERNAME` / `DOCKER_PASSWORD` (an access token, not the password) from GitHub Secrets and pushes `latest` and `sha-<commit>` tags. Without the secrets the image is still built, only not pushed.
 
-Image: `docker.io/<DOCKER_USERNAME>/medicare-backend`.
+Image: [`aniellotremulo/medicare-backend`](https://hub.docker.com/r/aniellotremulo/medicare-backend) (`latest`, `sha-<commit>`; amd64 + arm64). Use it instead of a local build with `DOCKER_IMAGE=aniellotremulo/medicare-backend:latest docker compose up -d --no-build`.
 
 ## Audit of the reference workflow (SorrentoMarina)
 
