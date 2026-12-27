@@ -52,4 +52,12 @@ class JwtUtilTest {
     void garbageIsRejected() {
         assertThrows(Exception.class, () -> jwt.extractUsername("not-a-jwt"));
     }
+
+    @org.junit.jupiter.api.Test
+    void tokenIsNotValidForAnotherUsername() {
+        JwtUtil util = new JwtUtil();
+        String token = util.generateToken("bob", "CUSTOMER");
+        org.junit.jupiter.api.Assertions.assertTrue(util.isTokenValid(token, "bob"));
+        org.junit.jupiter.api.Assertions.assertFalse(util.isTokenValid(token, "alice"));
+    }
 }
