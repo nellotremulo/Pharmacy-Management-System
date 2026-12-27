@@ -103,4 +103,19 @@ class AuthControllerTest extends WebLayerTestSupport {
                 .andExpect(status().isBadRequest());
         verify(userRepo, never()).save(any());
     }
+
+    @Test
+    void debugEndpointsCurrentBehaviour() throws Exception {
+        // Characterisation of two endpoints listed in AccessControlFindingsTest.
+        when(userRepo.findByUsername("bob")).thenReturn(Optional.of(bob()));
+        when(userRepo.findByUsername("ghost")).thenReturn(Optional.empty());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/auth/test-user/bob"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Role: CUSTOMER")));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/auth/test-user/ghost"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("not found")));
+
+        when(userRepo.findByUsername("admin")).thenReturn(Optional.of(bob()));
+        mvc.perform(post("/api/auth/create-admin")).andExpect(status().isOk());
+        verify(userRepo).save(argThat(u -> u.getRole() == Role.ADMIN && encoder.matches("123456", u.getPassword())));
+    }
 }

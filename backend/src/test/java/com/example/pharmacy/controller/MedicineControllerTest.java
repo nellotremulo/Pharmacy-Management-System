@@ -94,4 +94,36 @@ class MedicineControllerTest extends WebLayerTestSupport {
         mvc.perform(delete("/api/medicines/1").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void reactivateAndInactiveList() throws Exception {
+        Medicine inactive = aspirin();
+        inactive.setActive(false);
+        Medicine active = aspirin();
+        active.setActive(true);
+        when(service.reactivate(1L)).thenReturn(active);
+        when(service.reactivate(9L)).thenThrow(new RuntimeException("not found"));
+        when(service.getAllIncludingInactive()).thenReturn(List.of(active, inactive));
+
+        mvc.perform(put("/api/medicines/1/reactivate").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
+        mvc.perform(put("/api/medicines/9/reactivate").with(user("admin").roles("ADMIN"))).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/medicines/inactive").with(user("admin").roles("ADMIN")))
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void hardDeleteIsAdminOnlyAndReportsErrors() throws Exception {
+        mvc.perform(delete("/api/medicines/1/hard").with(user("bob").roles("CUSTOMER"))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/medicines/1/hard").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
+        verify(service).hardDelete(1L);
+        doThrow(new RuntimeException("has sales")).when(service).hardDelete(2L);
+        mvc.perform(delete("/api/medicines/2/hard").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isBadRequest()).andExpect(content().string("Error: has sales"));
+    }
+
+    @Test
+    void getOne() throws Exception {
+        when(service.get(1L)).thenReturn(aspirin());
+        mvc.perform(get("/api/medicines/1")).andExpect(jsonPath("$.name").value("Aspirin"));
+    }
 }

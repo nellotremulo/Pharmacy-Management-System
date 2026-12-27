@@ -120,4 +120,45 @@ class SaleControllerTest extends WebLayerTestSupport {
         mvc.perform(delete("/api/sales/1").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
         verify(saleService).cancelSale(1L);
     }
+
+    @Test
+    void customerSeesOnlyTheirOwnSalesEvenIfAskingForAnotherUser() throws Exception {
+        when(userRepository.findByUsername("bob")).thenReturn(Optional.of(customer()));
+        when(saleService.getSalesByUserId(5L)).thenReturn(List.of(new Sale()));
+
+        mvc.perform(get("/api/sales/params").param("userId", "99").with(user("bob").roles("CUSTOMER")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        verify(saleService).getSalesByUserId(5L);
+        verify(saleService, never()).getSalesByUserId(99L);
+    }
+
+    @Test
+    void adminCanAskForAnyUserOrDefaultsToThemselves() throws Exception {
+        when(saleService.getSalesByUserId(anyLong())).thenReturn(List.of());
+        mvc.perform(get("/api/sales/params").param("userId", "99").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+        verify(saleService).getSalesByUserId(99L);
+
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.empty());
+        mvc.perform(get("/api/sales/params").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isInternalServerError());
+    }
+
+    @Test
+    void serverSideFailures() throws Exception {
+        when(saleService.getAllSales()).thenThrow(new IllegalStateException("db"));
+        mvc.perform(get("/api/sales").with(user("admin").roles("ADMIN"))).andExpect(status().isInternalServerError());
+
+        when(userRepository.findByUsername("ghost")).thenReturn(Optional.empty());
+        mvc.perform(post("/api/sales").with(user("ghost").roles("CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"medicineIds\":[1],\"quantities\":[1]}"))
+                .andExpect(status().isBadRequest());
+
+        when(saleService.updateSaleStatus(eq(7L), any())).thenThrow(new RuntimeException("Sale not found"));
+        mvc.perform(put("/api/sales/7").param("status", "COMPLETED").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isNotFound());
+
+        doThrow(new RuntimeException("already cancelled")).when(saleService).cancelSale(8L);
+        mvc.perform(delete("/api/sales/8").with(user("admin").roles("ADMIN"))).andExpect(status().isBadRequest());
+    }
 }
