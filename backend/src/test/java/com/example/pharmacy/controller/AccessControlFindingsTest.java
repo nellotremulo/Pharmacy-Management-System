@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * by running them without @Disabled) and are disabled so CI stays green until
  * the fixes of Lab 8, which will re-enable them as regression tests.
  */
-@WebMvcTest({AuthController.class, ReportController.class})
+@WebMvcTest({AuthController.class, ReportController.class, SaleController.class})
 class AccessControlFindingsTest extends WebLayerTestSupport {
 
     private static final String PENDING = "Known vulnerability, fixed in Lab 8 (security)";
@@ -38,6 +38,8 @@ class AccessControlFindingsTest extends WebLayerTestSupport {
     @MockBean private UserRepository userRepo;
     @MockBean private AuthenticationManager authManager;
     @MockBean private ReportService reportService;
+    @MockBean private com.example.pharmacy.service.SaleService saleService;
+    @MockBean private com.example.pharmacy.service.DeliveryService deliveryService;
 
     @Test
     @Disabled(PENDING)
@@ -72,5 +74,19 @@ class AccessControlFindingsTest extends WebLayerTestSupport {
                         .content("{\"username\":\"ghost\",\"password\":\"x\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("not found"))));
+    }
+
+    @Test
+    @Disabled(PENDING)
+    @DisplayName("A customer can read any other customer's sale by id (IDOR)")
+    void customerMustNotReadOtherCustomersSales() throws Exception {
+        com.example.pharmacy.entity.User alice = com.example.pharmacy.entity.User.builder().id(1L).username("alice").build();
+        when(saleService.getSaleById(42L)).thenReturn(com.example.pharmacy.entity.Sale.builder().id(42L).user(alice).build());
+        when(userRepo.findByUsername("bob")).thenReturn(java.util.Optional.of(
+                com.example.pharmacy.entity.User.builder().id(5L).username("bob").build()));
+
+        mvc.perform(get("/api/sales/42").with(org.springframework.security.test.web.servlet.request
+                        .SecurityMockMvcRequestPostProcessors.user("bob").roles("CUSTOMER")))
+                .andExpect(status().isForbidden());
     }
 }
