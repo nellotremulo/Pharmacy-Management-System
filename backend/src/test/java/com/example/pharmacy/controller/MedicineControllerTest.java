@@ -1,0 +1,97 @@
+package com.example.pharmacy.controller;
+
+import com.example.pharmacy.entity.Medicine;
+import com.example.pharmacy.service.MedicineService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(MedicineController.class)
+class MedicineControllerTest extends WebLayerTestSupport {
+
+    @Autowired private MockMvc mvc;
+    @MockBean private MedicineService service;
+
+    private static final String NEW_MEDICINE = """
+            {"name":"Aspirin","price":2.50,"quantity":10,"expiryDate":"2030-01-01","category":"Pain"}""";
+
+    private static Medicine aspirin() {
+        return Medicine.builder().id(1L).name("Aspirin").price(new BigDecimal("2.50")).quantity(10).build();
+    }
+
+    @Test
+    void catalogueIsPublic() throws Exception {
+        when(service.all()).thenReturn(List.of(aspirin()));
+        mvc.perform(get("/api/medicines"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Aspirin"));
+    }
+
+    @Test
+    void availableOnlyAndIncludeInactiveSelectTheQuery() throws Exception {
+        when(service.availableForCustomers()).thenReturn(List.of());
+        when(service.getAllIncludingInactive()).thenReturn(List.of(aspirin(), aspirin()));
+
+        mvc.perform(get("/api/medicines").param("availableOnly", "true")).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/medicines").param("includeInactive", "true")).andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void anonymousCannotCreate() throws Exception {
+        mvc.perform(post("/api/medicines").contentType(MediaType.APPLICATION_JSON).content(NEW_MEDICINE))
+                .andExpect(status().isUnauthorized());
+        verify(service, never()).save(any());
+    }
+
+    @Test
+    void customerCannotCreate() throws Exception {
+        mvc.perform(post("/api/medicines").with(user("bob").roles("CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON).content(NEW_MEDICINE))
+                .andExpect(status().isForbidden());
+        verify(service, never()).save(any());
+    }
+
+    @Test
+    void adminCanCreate() throws Exception {
+        when(service.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        mvc.perform(post("/api/medicines").with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content(NEW_MEDICINE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Aspirin"));
+    }
+
+    @Test
+    void adminUpdateCopiesTheEditableFields() throws Exception {
+        Medicine existing = aspirin();
+        when(service.get(1L)).thenReturn(existing);
+        when(service.save(existing)).thenReturn(existing);
+
+        mvc.perform(put("/api/medicines/1").with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Aspirin Forte\",\"price\":3.10,\"quantity\":4}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Aspirin Forte"))
+                .andExpect(jsonPath("$.quantity").value(4));
+    }
+
+    @Test
+    void softDeleteErrorsBecomeBadRequest() throws Exception {
+        doThrow(new RuntimeException("Medicine not found")).when(service).delete(9L);
+        mvc.perform(delete("/api/medicines/9").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/medicines/1").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk());
+    }
+}
