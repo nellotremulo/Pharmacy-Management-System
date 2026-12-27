@@ -20,8 +20,9 @@ public class WarningExpiryStrategy implements ExpiryNotificationStrategy {
         LocalDate warningThreshold = today.plusDays(7); // Within 7 days
         
         return expiredMedicines.stream()
-                .filter(medicine -> medicine.getExpiryDate().isAfter(today))
-                .filter(medicine -> medicine.getExpiryDate().isBefore(warningThreshold))
+                // [today, today+7]: closes the gaps with Critical (< today) and Advisory (> today+7)
+                .filter(medicine -> !medicine.getExpiryDate().isBefore(today))
+                .filter(medicine -> !medicine.getExpiryDate().isAfter(warningThreshold))
                 .filter(medicine -> medicine.getQuantity() > 0)
                 .map(this::createWarningNotification)
                 .collect(Collectors.toList());
