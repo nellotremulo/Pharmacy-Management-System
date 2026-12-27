@@ -28,7 +28,7 @@ public class HtmlReportGenerator {
         
         html.append("<!DOCTYPE html>\n");
         html.append("<html>\n<head>\n");
-        html.append("<meta charset='UTF-8'>\n");
+        html.append("<meta charset='UTF-8' />\n"); // self-closed: the PDF renderer parses XHTML
         html.append("<title>Sales Summary Report</title>\n");
         html.append(getStyles());
         html.append("</head>\n<body>\n");
@@ -66,8 +66,8 @@ public class HtmlReportGenerator {
         
         // Top Selling Medicines
         @SuppressWarnings("unchecked")
-        List<Map<String, Object>> topMedicines = 
-            (List<Map<String, Object>>) salesAnalytics.get("topSellingMedicines");
+        List<Map<String, Object>> topMedicines = salesAnalytics == null ? null
+            : (List<Map<String, Object>>) salesAnalytics.get("topSellingMedicines");
         if (topMedicines != null && !topMedicines.isEmpty()) {
             html.append(generateTopMedicinesSection(topMedicines));
         }
@@ -98,14 +98,14 @@ public class HtmlReportGenerator {
         
         html.append("<!DOCTYPE html>\n");
         html.append("<html>\n<head>\n");
-        html.append("<meta charset='UTF-8'>\n");
+        html.append("<meta charset='UTF-8' />\n"); // self-closed: the PDF renderer parses XHTML
         html.append("<title>Low Stock Report</title>\n");
         html.append(getStyles());
         html.append("</head>\n<body>\n");
         
         // Header
         html.append("<div class='header'>\n");
-        html.append("<h1>⚠️ Low Stock & Inventory Report</h1>\n");
+        html.append("<h1>⚠️ Low Stock &amp; Inventory Report</h1>\n");
         html.append("<p class='subtitle'>Pharmacy Management System</p>\n");
         html.append("</div>\n");
         
