@@ -96,6 +96,12 @@ public class SaleService {
         if (medicineIds.size() != quantities.size()) {
             throw new RuntimeException("Medicine IDs and quantities must have the same length");
         }
+        // A zero or negative quantity would leave stock unchanged or even increase it
+        for (Integer quantity : quantities) {
+            if (quantity == null || quantity <= 0) {
+                throw new IllegalArgumentException("Quantity must be a positive number, got: " + quantity);
+            }
+        }
 
         // Validate user
         User user = userRepository.findById(userId)
