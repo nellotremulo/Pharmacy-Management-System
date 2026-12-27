@@ -18,6 +18,10 @@ Every push and pull request to `main` is built and tested with GitHub Actions. S
 
 The backend ships as a multi-arch Docker image built and published by CI; `docker-compose.yml` runs it with MySQL. See [Docker.md](Docker.md).
 
+## 🧪 Testing
+
+187 JUnit 6 / Mockito tests on services, strategies and controllers run in CI. They found two bugs (negative sale quantities, expiry notification gaps) and four access-control issues. See [testing.md](testing.md).
+
 ---
 
 ## 📐 System Architecture
