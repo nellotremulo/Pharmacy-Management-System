@@ -117,7 +117,7 @@ public class MedicineExpiryService {
         // Find all medicines that are actually expired, regardless of their stored status
         List<MedicineExpiry> allMedicines = medicineExpiryRepository.findAll();
         List<MedicineExpiry> expiredMedicines = allMedicines.stream()
-                .filter(me -> me.getExpiryDate().isBefore(LocalDate.now()))
+                .filter(MedicineExpiry::isExpired)
                 .collect(Collectors.toList());
         return convertToResponseList(expiredMedicines);
     }
@@ -133,13 +133,10 @@ public class MedicineExpiryService {
     // Get medicines near expiry (within 7 days)
     @Transactional(readOnly = true)
     public List<MedicineExpiryResponse> getMedicinesNearExpiry() {
-        LocalDate today = LocalDate.now();
-        LocalDate futureDate = today.plusDays(7);
-        
         // Find all medicines that are near expiry, regardless of their stored status
         List<MedicineExpiry> allMedicines = medicineExpiryRepository.findAll();
         List<MedicineExpiry> nearExpiry = allMedicines.stream()
-                .filter(me -> !me.getExpiryDate().isBefore(today) && me.getExpiryDate().isBefore(futureDate))
+                .filter(MedicineExpiry::isNearExpiry)
                 .sorted((a, b) -> a.getExpiryDate().compareTo(b.getExpiryDate()))
                 .collect(Collectors.toList());
         return convertToResponseList(nearExpiry);

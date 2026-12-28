@@ -74,12 +74,10 @@ public class LowStockReportGenerator implements ReportGenerator {
                 .filter(m -> m.getExpiryDate() != null && m.getExpiryDate().isBefore(today))
                 .collect(Collectors.toList());
 
-        // Expiring soon (within 30 days)
-        LocalDate thirtyDaysFromNow = today.plusDays(30);
+        // Expiring soon: the shared definition in ExpiryPolicy (0..30 days)
         List<Medicine> expiringSoonMedicines = allMedicines.stream()
-                .filter(m -> m.getExpiryDate() != null &&
-                        m.getExpiryDate().isAfter(today) &&
-                        m.getExpiryDate().isBefore(thirtyDaysFromNow))
+                .filter(m -> m.getExpiryDate() != null && com.example.pharmacy.domain.ExpiryPolicy.isExpiringSoon(
+                        ChronoUnit.DAYS.between(today, m.getExpiryDate())))
                 .collect(Collectors.toList());
 
         // Summary statistics

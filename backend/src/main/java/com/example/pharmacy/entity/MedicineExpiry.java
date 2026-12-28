@@ -60,19 +60,17 @@ public class MedicineExpiry {
         return java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), expiryDate);
     }
 
-    // Check if medicine is expired
+    // The windows are defined once, in ExpiryPolicy (JML-specified)
     public boolean isExpired() {
-        return LocalDate.now().isAfter(expiryDate);
+        return com.example.pharmacy.domain.ExpiryPolicy.isExpired(getDaysUntilExpiry());
     }
 
-    // Check if medicine is expiring soon (within 30 days)
     public boolean isExpiringSoon() {
-        return getDaysUntilExpiry() <= 30 && getDaysUntilExpiry() > 0;
+        return com.example.pharmacy.domain.ExpiryPolicy.isExpiringSoon(getDaysUntilExpiry());
     }
 
-    // Check if medicine is near expiry (within 7 days)
     public boolean isNearExpiry() {
-        return getDaysUntilExpiry() <= 7 && getDaysUntilExpiry() > 0;
+        return com.example.pharmacy.domain.ExpiryPolicy.isNearExpiry(getDaysUntilExpiry());
     }
 
     @PrePersist

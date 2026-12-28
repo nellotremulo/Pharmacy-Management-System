@@ -118,15 +118,8 @@ public class MedicineService {
     
     // Helper method to determine expiry status based on date
     private ExpiryStatus determineExpiryStatus(LocalDate expiryDate) {
-        LocalDate today = LocalDate.now();
-        
-        if (expiryDate.isBefore(today)) {
-            return ExpiryStatus.EXPIRED;
-        } else if (expiryDate.isBefore(today.plusDays(7))) {
-            return ExpiryStatus.EXPIRING_SOON;
-        } else {
-            return ExpiryStatus.ACTIVE;
-        }
+        long days = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), expiryDate);
+        return com.example.pharmacy.domain.ExpiryPolicy.statusFor(days);
     }
 
     // Soft delete - mark as inactive

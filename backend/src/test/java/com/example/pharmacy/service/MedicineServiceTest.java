@@ -80,7 +80,7 @@ class MedicineServiceTest {
     }
 
     @ParameterizedTest(name = "expiry in {0} days -> {1}")
-    @CsvSource({"-1, EXPIRED", "0, EXPIRING_SOON", "6, EXPIRING_SOON", "7, ACTIVE", "60, ACTIVE"})
+    @CsvSource({"-1, EXPIRED", "0, EXPIRING_SOON", "7, EXPIRING_SOON", "30, EXPIRING_SOON", "31, ACTIVE", "60, ACTIVE"})
     void autoRecordStatusFollowsTheExpiryDate(int days, ExpiryStatus expected) {
         Medicine m = medicine(days);
         when(medicineRepository.save(m)).thenReturn(m);

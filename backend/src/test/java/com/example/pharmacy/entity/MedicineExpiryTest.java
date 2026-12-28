@@ -18,7 +18,7 @@ class MedicineExpiryTest {
     @ParameterizedTest(name = "expires in {0} days -> expired={1}, expiringSoon={2}, nearExpiry={3}")
     @CsvSource({
             "-1,  true,  false, false",
-            "0,   false, false, false",
+            "0,   false, true,  true",   // today: expiring soon and near expiry (ExpiryPolicy)
             "1,   false, true,  true",
             "7,   false, true,  true",
             "8,   false, true,  false",

@@ -168,12 +168,11 @@ class LowStockReportGeneratorTest {
     }
 
     @Test
-    void expiringSoonWindowIsExclusiveAtBothEnds() throws Exception {
-        // Characterisation: (today, today+30) - a batch expiring today or in exactly
-        // 30 days is not "expiring soon" here (see testing.md, observations).
+    void expiringSoonUsesTheSharedPolicyWindow() throws Exception {
+        // [today, today+30], as ExpiryPolicy (it used to be (today, today+30), exclusive)
         when(medicineRepository.findAll()).thenReturn(List.of(
-                med(1, 50, 0, "A"), med(2, 50, 1, "A"), med(3, 50, 29, "A"), med(4, 50, 30, "A")));
-        assertEquals(2, generate(new HashMap<>()).get("summary").get("expiringSoonCount").asInt());
+                med(1, 50, 0, "A"), med(2, 50, 1, "A"), med(3, 50, 30, "A"), med(4, 50, 31, "A"), med(5, 50, -1, "A")));
+        assertEquals(3, generate(new HashMap<>()).get("summary").get("expiringSoonCount").asInt());
     }
 
     @Test

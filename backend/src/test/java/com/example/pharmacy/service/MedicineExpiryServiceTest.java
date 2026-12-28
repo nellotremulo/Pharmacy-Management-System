@@ -128,7 +128,7 @@ class MedicineExpiryServiceTest {
 
         List<Long> ids = service.getMedicinesNearExpiry().stream().map(MedicineExpiryResponse::getId).toList();
 
-        assertEquals(List.of(2L, 5L, 1L), ids); // today included, day 7 excluded, expired excluded
+        assertEquals(List.of(2L, 5L, 1L, 3L), ids); // [today, today+7] as in ExpiryPolicy, expired excluded
     }
 
     @Test
