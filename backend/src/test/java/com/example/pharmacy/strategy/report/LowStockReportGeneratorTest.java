@@ -122,4 +122,64 @@ class LowStockReportGeneratorTest {
         assertEquals(0, generator.getRequiredParameters().length);
         assertArrayEquals(new String[]{"threshold"}, generator.getOptionalParameters());
     }
+
+    @Test
+    void alertsAndRecommendationsFollowTheInventoryState() throws Exception {
+        when(medicineRepository.findAll()).thenReturn(List.of(
+                med(1, 0, 100, "Pain"),   // out of stock
+                med(2, 3, -2, "Pain"),    // low and expired
+                med(3, 50, 10, "Flu"),    // expiring soon, not low
+                med(4, 5, null, null),    // low, no expiry date
+                med(5, 50, 200, "Flu"))); // healthy
+
+        JsonNode report = generate(new HashMap<>());
+
+        List<String> alertTypes = new java.util.ArrayList<>();
+        report.get("criticalAlerts").forEach(a -> alertTypes.add(a.get("type").asText()));
+        assertEquals(List.of("OUT_OF_STOCK", "EXPIRED", "EXPIRING_SOON"), alertTypes);
+        assertEquals("M1", report.get("criticalAlerts").get(0).get("medicineName").asText());
+
+        List<String> recommendations = new java.util.ArrayList<>();
+        report.get("recommendations").forEach(r -> recommendations.add(r.asText()));
+        assertEquals(List.of(
+                "URGENT: Restock 1 out-of-stock medicines immediately",
+                "Remove 1 expired medicines from inventory",
+                "Order 3 medicines with low stock levels"), recommendations);
+
+        Map<String, JsonNode> items = new HashMap<>();
+        report.get("lowStockItems").forEach(i -> items.put(i.get("name").asText(), i));
+        assertEquals("OUT_OF_STOCK", items.get("M1").get("status").asText());
+        assertEquals("EXPIRED", items.get("M2").get("status").asText());
+        assertEquals(-2, items.get("M2").get("daysUntilExpiry").asInt());
+        assertEquals("LOW_STOCK", items.get("M4").get("status").asText());
+        assertFalse(items.get("M4").has("daysUntilExpiry"));
+        assertTrue(items.get("M4").get("expiryDate").isNull());
+        assertEquals(1.5, items.get("M1").get("price").asDouble());
+    }
+
+    @Test
+    void healthyInventoryGetsTheAllGoodRecommendation() throws Exception {
+        when(medicineRepository.findAll()).thenReturn(List.of(med(1, 50, 200, "Pain")));
+        JsonNode report = generate(new HashMap<>());
+        assertEquals("Stock levels are healthy - no immediate action required",
+                report.get("recommendations").get(0).asText());
+        assertEquals(1, report.get("recommendations").size());
+        assertEquals(0, report.get("criticalAlerts").size());
+    }
+
+    @Test
+    void expiringSoonWindowIsExclusiveAtBothEnds() throws Exception {
+        // Characterisation: (today, today+30) - a batch expiring today or in exactly
+        // 30 days is not "expiring soon" here (see testing.md, observations).
+        when(medicineRepository.findAll()).thenReturn(List.of(
+                med(1, 50, 0, "A"), med(2, 50, 1, "A"), med(3, 50, 29, "A"), med(4, 50, 30, "A")));
+        assertEquals(2, generate(new HashMap<>()).get("summary").get("expiringSoonCount").asInt());
+    }
+
+    @Test
+    void exactMetadata() {
+        assertEquals("LOW_STOCK_GENERATOR", generator.getGeneratorName());
+        assertEquals(90, generator.getPriority());
+        assertTrue(generator.getDescription().startsWith("Inventory analysis"));
+    }
 }

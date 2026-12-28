@@ -118,4 +118,19 @@ class AuthControllerTest extends WebLayerTestSupport {
         mvc.perform(post("/api/auth/create-admin")).andExpect(status().isOk());
         verify(userRepo).save(argThat(u -> u.getRole() == Role.ADMIN && encoder.matches("123456", u.getPassword())));
     }
+
+    @Test
+    void registrationAndAdminResetConfirmInTheBody() throws Exception {
+        when(userRepo.existsByUsername("bob")).thenReturn(false);
+        when(userRepo.existsByEmail("bob@example.com")).thenReturn(false);
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"bob\",\"email\":\"bob@example.com\",\"password\":\"s3cret\"}"))
+                .andExpect(content().string("Registered"));
+
+        User old = bob();
+        when(userRepo.findByUsername("admin")).thenReturn(Optional.of(old));
+        mvc.perform(post("/api/auth/create-admin"))
+                .andExpect(content().string(org.hamcrest.Matchers.startsWith("Admin user created successfully")));
+        verify(userRepo).delete(old); // the old admin is replaced
+    }
 }

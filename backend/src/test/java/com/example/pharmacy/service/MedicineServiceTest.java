@@ -1,5 +1,6 @@
 package com.example.pharmacy.service;
 
+import static com.example.pharmacy.TestAssertions.assertNotFound;
 import com.example.pharmacy.entity.ExpiryStatus;
 import com.example.pharmacy.entity.Medicine;
 import com.example.pharmacy.entity.MedicineExpiry;
@@ -148,10 +149,10 @@ class MedicineServiceTest {
         when(medicineRepository.findById(5L)).thenReturn(Optional.empty());
         when(medicineRepository.findByIdAndActiveTrue(5L)).thenReturn(Optional.empty());
         assertAll(
-                () -> assertThrows(RuntimeException.class, () -> service.get(5L)),
-                () -> assertThrows(RuntimeException.class, () -> service.delete(5L)),
-                () -> assertThrows(RuntimeException.class, () -> service.reactivate(5L)),
-                () -> assertThrows(RuntimeException.class, () -> service.hardDelete(5L)));
+                () -> assertNotFound("Medicine", () -> service.get(5L)),
+                () -> assertNotFound("Medicine", () -> service.delete(5L)),
+                () -> assertNotFound("Medicine", () -> service.reactivate(5L)),
+                () -> assertNotFound("Medicine", () -> service.hardDelete(5L)));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.example.pharmacy.service;
 
+import static com.example.pharmacy.TestAssertions.assertNotFound;
 import com.example.pharmacy.entity.*;
 import com.example.pharmacy.repository.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -240,7 +241,7 @@ class SaleServiceTest {
         @Test
         void unknownSaleIsReported() {
             when(saleRepository.findById(5L)).thenReturn(Optional.empty());
-            assertThrows(RuntimeException.class, () -> saleService.updateSaleStatus(5L, SaleStatus.COMPLETED));
+            assertNotFound("Sale", () -> saleService.updateSaleStatus(5L, SaleStatus.COMPLETED));
         }
     }
 
@@ -294,7 +295,7 @@ class SaleServiceTest {
         @Test
         void salesByUnknownUserFail() {
             when(userRepository.findById(2L)).thenReturn(Optional.empty());
-            assertThrows(RuntimeException.class, () -> saleService.getSalesByUserId(2L));
+            assertNotFound("User", () -> saleService.getSalesByUserId(2L));
             verify(saleRepository, never()).findByUser(any());
         }
 

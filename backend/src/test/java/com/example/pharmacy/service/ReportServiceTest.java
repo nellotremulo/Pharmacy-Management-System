@@ -1,5 +1,6 @@
 package com.example.pharmacy.service;
 
+import static com.example.pharmacy.TestAssertions.assertNotFound;
 import com.example.pharmacy.entity.Report;
 import com.example.pharmacy.entity.ReportType;
 import com.example.pharmacy.repository.ReportRepository;
@@ -94,7 +95,7 @@ class ReportServiceTest {
     @Test
     void deleteChecksExistenceFirst() {
         when(reportRepository.existsById(9L)).thenReturn(false);
-        assertThrows(RuntimeException.class, () -> service.deleteReport(9L));
+        assertNotFound("Report", () -> service.deleteReport(9L));
         verify(reportRepository, never()).deleteById(any());
 
         when(reportRepository.existsById(1L)).thenReturn(true);
@@ -112,7 +113,7 @@ class ReportServiceTest {
 
         assertEquals(1, service.getAllReports().size());
         assertSame(r, service.getReportById(1L));
-        assertThrows(RuntimeException.class, () -> service.getReportById(2L));
+        assertNotFound("Report", () -> service.getReportById(2L));
         assertEquals(1, service.getReportsByType(ReportType.LOW_STOCK).size());
     }
 

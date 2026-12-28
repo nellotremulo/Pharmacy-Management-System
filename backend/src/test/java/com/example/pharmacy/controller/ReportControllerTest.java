@@ -202,4 +202,33 @@ class ReportControllerTest extends WebLayerTestSupport {
         mvc.perform(post("/api/reports").with(ADMIN).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"type\":\"SALES_SUMMARY\"}")).andExpect(status().isInternalServerError());
     }
+
+    @Test
+    void responsesCarryTheServiceResult() throws Exception {
+        Report r = report();
+        when(service.generateLowStockReport(anyInt())).thenReturn(r);
+        when(service.generateSalesSummary(any(), any())).thenReturn(r);
+        when(service.getReportById(1L)).thenReturn(r);
+        when(service.getGeneratorInfo(ReportType.LOW_STOCK)).thenReturn(Map.of("priority", 90));
+        when(service.generateHtmlReport(eq(ReportType.SALES_SUMMARY), anyMap())).thenReturn("<html>s</html>");
+
+        mvc.perform(post("/api/reports").with(ADMIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"type\":\"LOW_STOCK\"}")).andExpect(jsonPath("$.id").value(1));
+        mvc.perform(get("/api/reports/1").with(ADMIN)).andExpect(jsonPath("$.reportType").value("LOW_STOCK"));
+        mvc.perform(post("/api/reports/quick/sales").with(ADMIN)).andExpect(jsonPath("$.id").value(1));
+        mvc.perform(post("/api/reports/quick/lowstock").with(ADMIN)).andExpect(jsonPath("$.id").value(1));
+        mvc.perform(get("/api/reports/html/sales").with(ADMIN)).andExpect(content().string("<html>s</html>"));
+        mvc.perform(get("/api/reports/generators/LOW_STOCK").with(ADMIN)).andExpect(jsonPath("$.priority").value(90));
+    }
+
+    @Test
+    void unexpectedCheckedFailuresBecome500() throws Exception {
+        when(service.getReportById(5L)).thenAnswer(inv -> { throw new java.io.IOException("io"); });
+        when(service.getGeneratorInfo(ReportType.CUSTOMER_ANALYTICS)).thenAnswer(inv -> { throw new java.io.IOException("io"); });
+        doAnswer(inv -> { throw new java.io.IOException("io"); }).when(service).deleteReport(5L);
+
+        mvc.perform(get("/api/reports/5").with(ADMIN)).andExpect(status().isInternalServerError());
+        mvc.perform(get("/api/reports/generators/CUSTOMER_ANALYTICS").with(ADMIN)).andExpect(status().isInternalServerError());
+        mvc.perform(delete("/api/reports/5").with(ADMIN)).andExpect(status().isInternalServerError());
+    }
 }

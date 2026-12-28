@@ -161,4 +161,34 @@ class SaleControllerTest extends WebLayerTestSupport {
         doThrow(new RuntimeException("already cancelled")).when(saleService).cancelSale(8L);
         mvc.perform(delete("/api/sales/8").with(user("admin").roles("ADMIN"))).andExpect(status().isBadRequest());
     }
+
+    @Test
+    void responsesCarryTheServiceResult() throws Exception {
+        Sale sale = Sale.builder().id(3L).status(SaleStatus.COMPLETED).build();
+        when(saleService.getSaleById(3L)).thenReturn(sale);
+        when(saleService.updateSaleStatus(3L, SaleStatus.COMPLETED)).thenReturn(sale);
+        var admin = user("admin").roles("ADMIN");
+
+        mvc.perform(get("/api/sales/3").with(admin)).andExpect(jsonPath("$.id").value(3));
+        mvc.perform(put("/api/sales/3").param("status", "COMPLETED").with(admin))
+                .andExpect(jsonPath("$.status").value("COMPLETED"));
+        mvc.perform(delete("/api/sales/3").with(admin))
+                .andExpect(content().string("Sale cancelled successfully and stock quantities restored"));
+        doThrow(new RuntimeException("already cancelled")).when(saleService).cancelSale(4L);
+        mvc.perform(delete("/api/sales/4").with(admin))
+                .andExpect(content().string("Error cancelling sale: already cancelled"));
+    }
+
+    @Test
+    void unexpectedCheckedFailuresBecome500() throws Exception {
+        var admin = user("admin").roles("ADMIN");
+        when(saleService.getSaleById(5L)).thenAnswer(inv -> { throw new java.io.IOException("io"); });
+        when(saleService.updateSaleStatus(eq(5L), any())).thenAnswer(inv -> { throw new java.io.IOException("io"); });
+        doAnswer(inv -> { throw new java.io.IOException("io"); }).when(saleService).cancelSale(5L);
+
+        mvc.perform(get("/api/sales/5").with(admin)).andExpect(status().isInternalServerError());
+        mvc.perform(put("/api/sales/5").param("status", "COMPLETED").with(admin)).andExpect(status().isInternalServerError());
+        mvc.perform(delete("/api/sales/5").with(admin))
+                .andExpect(status().isInternalServerError()).andExpect(content().string("Internal server error"));
+    }
 }

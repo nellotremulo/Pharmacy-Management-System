@@ -94,4 +94,19 @@ class UserServiceTest {
         service.delete(1L);
         verify(repo).deleteById(1L);
     }
+
+    @Test
+    void createKeepsTheRequestedRoleAndUpdateReturnsTheSavedUser() {
+        when(encoder.encode(anyString())).thenReturn("h");
+        when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        for (Role role : Role.values()) {
+            assertEquals(role, service.create("u", "u@example.com", "p", role).getRole());
+        }
+
+        User u = existing();
+        User saved = existing();
+        when(repo.findById(1L)).thenReturn(Optional.of(u));
+        when(repo.save(u)).thenReturn(saved);
+        assertSame(saved, service.update(1L, null, null, null, null));
+    }
 }

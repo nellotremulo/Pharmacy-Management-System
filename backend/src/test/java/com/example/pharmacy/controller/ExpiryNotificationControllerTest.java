@@ -83,4 +83,10 @@ class ExpiryNotificationControllerTest extends WebLayerTestSupport {
                 .andExpect(jsonPath("$.statistics").value("Total Strategies: 3"));
         mvc.perform(get("/api/notifications/summary").with(admin)).andExpect(jsonPath("$.totalNotifications").value(9));
     }
+
+    @Test
+    void strategyChangeIsConfirmedInTheBody() throws Exception {
+        mvc.perform(post("/api/notifications/strategy/CRITICAL_EXPIRY").with(user("admin").roles("ADMIN")))
+                .andExpect(content().string("Strategy set to: CRITICAL_EXPIRY"));
+    }
 }

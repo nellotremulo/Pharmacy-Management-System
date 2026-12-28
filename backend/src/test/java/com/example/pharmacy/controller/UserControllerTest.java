@@ -83,4 +83,15 @@ class UserControllerTest extends WebLayerTestSupport {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string("Error: User not found"));
     }
+
+    @Test
+    void responsesCarryTheServiceResult() throws Exception {
+        when(service.update(3L, "eve", "eve@example.com", "p", Role.CUSTOMER)).thenReturn(eve());
+        mvc.perform(put("/api/users/3").with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(jsonPath("$.username").value("eve"));
+        mvc.perform(delete("/api/users/3").with(user("admin").roles("ADMIN")))
+                .andExpect(content().string("User deleted successfully"));
+        verify(service).delete(3L);
+    }
 }

@@ -1,5 +1,6 @@
 package com.example.pharmacy.service;
 
+import static com.example.pharmacy.TestAssertions.assertNotFound;
 import com.example.pharmacy.dto.*;
 import com.example.pharmacy.entity.ExpiryStatus;
 import com.example.pharmacy.entity.Medicine;
@@ -64,7 +65,7 @@ class MedicineExpiryServiceTest {
     void createFailsForUnknownMedicine() {
         when(medicineRepository.findById(9L)).thenReturn(Optional.empty());
         MedicineExpiryRequest req = MedicineExpiryRequest.builder().medicineId(9L).build();
-        assertThrows(RuntimeException.class, () -> service.createMedicineExpiry(req));
+        assertNotFound("Medicine", () -> service.createMedicineExpiry(req));
         verify(expiryRepository, never()).save(any());
     }
 
@@ -101,10 +102,10 @@ class MedicineExpiryServiceTest {
     void operationsOnAMissingRecordFail() {
         when(expiryRepository.findById(77L)).thenReturn(Optional.empty());
         assertAll(
-                () -> assertThrows(RuntimeException.class, () -> service.getMedicineExpiryById(77L)),
-                () -> assertThrows(RuntimeException.class, () -> service.deleteMedicineExpiry(77L)),
-                () -> assertThrows(RuntimeException.class, () -> service.updateStatus(77L, ExpiryStatus.DISPOSED)),
-                () -> assertThrows(RuntimeException.class,
+                () -> assertNotFound("Medicine expiry record", () -> service.getMedicineExpiryById(77L)),
+                () -> assertNotFound("Medicine expiry record", () -> service.deleteMedicineExpiry(77L)),
+                () -> assertNotFound("Medicine expiry record", () -> service.updateStatus(77L, ExpiryStatus.DISPOSED)),
+                () -> assertNotFound("Medicine expiry record",
                         () -> service.updateMedicineExpiry(77L, new MedicineExpiryRequest())));
     }
 
@@ -237,5 +238,54 @@ class MedicineExpiryServiceTest {
         assertEquals(1, service.getAllMedicineExpiry().size());
         assertEquals(2, service.getMedicineExpiryByMedicineId(1L).size());
         assertTrue(service.getMedicinesExpiringSoon().isEmpty());
+    }
+
+    @Test
+    void updateWithEveryFieldOverwritesThemAll() {
+        MedicineExpiry existing = batch(5, 50, 10, "3.00");
+        when(expiryRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(expiryRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        LocalDate exp = LocalDate.now().plusDays(90), made = LocalDate.now().minusDays(10);
+
+        MedicineExpiryResponse res = service.updateMedicineExpiry(5L, MedicineExpiryRequest.builder()
+                .batchNumber("NEW").expiryDate(exp).manufactureDate(made).quantity(1)
+                .purchasePrice(new BigDecimal("9.99")).supplierName("Acme").status(ExpiryStatus.DISPOSED)
+                .notes("n").build());
+
+        assertAll(
+                () -> assertEquals("NEW", existing.getBatchNumber()),
+                () -> assertEquals(exp, existing.getExpiryDate()),
+                () -> assertEquals(made, existing.getManufactureDate()),
+                () -> assertEquals(new BigDecimal("9.99"), existing.getPurchasePrice()),
+                () -> assertEquals("Acme", existing.getSupplierName()),
+                () -> assertEquals(ExpiryStatus.DISPOSED, existing.getStatus()),
+                () -> assertEquals("NEW", res.getBatchNumber()),
+                () -> assertEquals(90, res.getDaysUntilExpiry()));
+    }
+
+    @Test
+    void updateWithAnEmptyRequestChangesNothing() {
+        MedicineExpiry existing = batch(5, 50, 10, "3.00");
+        existing.setStatus(ExpiryStatus.ACTIVE);
+        LocalDate exp = existing.getExpiryDate(), made = existing.getManufactureDate();
+        when(expiryRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(expiryRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.updateMedicineExpiry(5L, new MedicineExpiryRequest());
+
+        assertEquals("B5", existing.getBatchNumber());
+        assertEquals(exp, existing.getExpiryDate());
+        assertEquals(made, existing.getManufactureDate());
+        assertEquals(ExpiryStatus.ACTIVE, existing.getStatus());
+    }
+
+    @Test
+    void updateStatusReturnsTheRecordWithTheNewStatus() {
+        MedicineExpiry existing = batch(5, 50, 10, "3.00");
+        when(expiryRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(expiryRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        assertEquals(ExpiryStatus.DISPOSED, service.updateStatus(5L, ExpiryStatus.DISPOSED).getStatus());
+        assertEquals(ExpiryStatus.DISPOSED, existing.getStatus());
     }
 }

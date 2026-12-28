@@ -137,4 +137,25 @@ class MedicineExpiryControllerTest extends WebLayerTestSupport {
         doThrow(new RuntimeException("db")).when(service).updateExpiryStatuses();
         mvc.perform(post("/api/medicine-expiry/update-statuses").with(ADMIN)).andExpect(status().isBadRequest());
     }
+
+    @Test
+    void responsesCarryTheServiceResult() throws Exception {
+        MedicineExpiryResponse b = batch(1, ExpiryStatus.ACTIVE);
+        when(service.createMedicineExpiry(any())).thenReturn(b);
+        when(service.updateMedicineExpiry(eq(1L), any())).thenReturn(b);
+        ExpiryDashboardResponse dash = new ExpiryDashboardResponse();
+        dash.setTotalMedicines(7L);
+        when(service.getDashboardData()).thenReturn(dash);
+
+        mvc.perform(post("/api/medicine-expiry").with(ADMIN).contentType(MediaType.APPLICATION_JSON).content(BATCH))
+                .andExpect(jsonPath("$.batchNumber").value("B1"));
+        mvc.perform(put("/api/medicine-expiry/1").with(ADMIN).contentType(MediaType.APPLICATION_JSON).content(BATCH))
+                .andExpect(jsonPath("$.batchNumber").value("B1"));
+        mvc.perform(delete("/api/medicine-expiry/1").with(ADMIN))
+                .andExpect(content().string("Medicine expiry record deleted successfully"));
+        mvc.perform(post("/api/medicine-expiry/update-statuses").with(ADMIN))
+                .andExpect(content().string("Expiry statuses updated successfully"));
+        mvc.perform(get("/api/medicine-expiry/dashboard").with(ADMIN)).andExpect(jsonPath("$.totalMedicines").value(7));
+        mvc.perform(get("/api/medicine-expiry/statistics").with(ADMIN)).andExpect(jsonPath("$.totalMedicines").value(7));
+    }
 }

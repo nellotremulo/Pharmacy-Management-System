@@ -126,4 +126,39 @@ class MedicineControllerTest extends WebLayerTestSupport {
         when(service.get(1L)).thenReturn(aspirin());
         mvc.perform(get("/api/medicines/1")).andExpect(jsonPath("$.name").value("Aspirin"));
     }
+
+    @Test
+    void responsesCarryTheServiceResult() throws Exception {
+        var admin = user("admin").roles("ADMIN");
+        Medicine reactivated = aspirin();
+        when(service.reactivate(1L)).thenReturn(reactivated);
+        mvc.perform(put("/api/medicines/1/reactivate").with(admin)).andExpect(jsonPath("$.name").value("Aspirin"));
+        mvc.perform(delete("/api/medicines/1").with(admin))
+                .andExpect(content().string("Medicine marked as inactive successfully"));
+        mvc.perform(delete("/api/medicines/1/hard").with(admin)).andExpect(content().string("Medicine permanently deleted"));
+        doThrow(new RuntimeException("Medicine not found")).when(service).delete(9L);
+        mvc.perform(delete("/api/medicines/9").with(admin)).andExpect(content().string("Error: Medicine not found"));
+    }
+
+    @Test
+    void updateCopiesPriceExpiryAndCategoryToo() throws Exception {
+        Medicine existing = aspirin();
+        when(service.get(1L)).thenReturn(existing);
+        when(service.save(existing)).thenReturn(existing);
+
+        mvc.perform(put("/api/medicines/1").with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"A\",\"price\":3.10,\"quantity\":4,\"expiryDate\":\"2031-05-01\",\"category\":\"Flu\"}"))
+                .andExpect(status().isOk());
+
+        org.junit.jupiter.api.Assertions.assertEquals(new BigDecimal("3.10"), existing.getPrice());
+        org.junit.jupiter.api.Assertions.assertEquals(java.time.LocalDate.of(2031, 5, 1), existing.getExpiryDate());
+        org.junit.jupiter.api.Assertions.assertEquals("Flu", existing.getCategory());
+    }
+
+    @Test
+    void listReturnsWhatTheServiceReturns() throws Exception {
+        when(service.availableForCustomers()).thenReturn(List.of(aspirin()));
+        mvc.perform(get("/api/medicines").param("availableOnly", "true")).andExpect(jsonPath("$[0].name").value("Aspirin"));
+    }
 }

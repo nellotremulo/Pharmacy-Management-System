@@ -1,5 +1,6 @@
 package com.example.pharmacy.service;
 
+import static com.example.pharmacy.TestAssertions.assertNotFound;
 import com.example.pharmacy.entity.*;
 import com.example.pharmacy.repository.DeliveryRepository;
 import com.example.pharmacy.repository.SaleRepository;
@@ -64,7 +65,7 @@ class DeliveryServiceTest {
     @Test
     void createForUnknownSaleFails() {
         when(saleRepository.findById(8L)).thenReturn(Optional.empty());
-        assertThrows(RuntimeException.class, () -> service.create(8L, "x"));
+        assertNotFound("Sale", () -> service.create(8L, "x"));
         verify(deliveryRepository, never()).save(any());
     }
 
@@ -125,9 +126,9 @@ class DeliveryServiceTest {
     void missingDeliveryIsReported() {
         when(deliveryRepository.findById(5L)).thenReturn(Optional.empty());
         assertAll(
-                () -> assertThrows(RuntimeException.class, () -> service.get(5L)),
-                () -> assertThrows(RuntimeException.class, () -> service.update(5L, DeliveryStatus.DELIVERED, null)),
-                () -> assertThrows(RuntimeException.class, () -> service.delete(5L)));
+                () -> assertNotFound("Delivery", () -> service.get(5L)),
+                () -> assertNotFound("Delivery", () -> service.update(5L, DeliveryStatus.DELIVERED, null)),
+                () -> assertNotFound("Delivery", () -> service.delete(5L)));
     }
 
     @Test

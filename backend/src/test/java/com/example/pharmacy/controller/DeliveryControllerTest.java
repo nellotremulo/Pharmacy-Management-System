@@ -81,4 +81,17 @@ class DeliveryControllerTest extends WebLayerTestSupport {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/deliveries/2").with(ADMIN)).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void responsesCarryTheServiceResult() throws Exception {
+        Delivery d = Delivery.builder().id(4L).status(DeliveryStatus.SHIPPED).address("Via Roma 1").build();
+        when(service.get(4L)).thenReturn(d);
+        when(service.update(4L, DeliveryStatus.SHIPPED, null)).thenReturn(d);
+
+        mvc.perform(get("/api/deliveries/4").with(ADMIN)).andExpect(jsonPath("$.address").value("Via Roma 1"));
+        mvc.perform(put("/api/deliveries/4").with(ADMIN).param("status", "SHIPPED"))
+                .andExpect(jsonPath("$.status").value("SHIPPED"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/deliveries/4").with(ADMIN))
+                .andExpect(status().isOk()).andExpect(content().string(""));
+        verify(service).delete(4L);
+    }
 }
