@@ -22,6 +22,15 @@ The backend ships as a multi-arch Docker image built and published by CI; `docke
 
 187 JUnit 6 / Mockito tests on services, strategies and controllers run in CI. They found two bugs (negative sale quantities, expiry notification gaps) and four access-control issues. See [testing.md](testing.md).
 
+## 📊 Coverage and mutation testing
+
+[![CI](https://github.com/nellotremulo/Pharmacy-Management-System/actions/workflows/ci.yml/badge.svg)](https://github.com/nellotremulo/Pharmacy-Management-System/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/nellotremulo/Pharmacy-Management-System/branch/main/graph/badge.svg)](https://codecov.io/gh/nellotremulo/Pharmacy-Management-System)
+[![Mutation testing](https://github.com/nellotremulo/Pharmacy-Management-System/actions/workflows/mutation.yml/badge.svg)](https://github.com/nellotremulo/Pharmacy-Management-System/actions/workflows/mutation.yml)
+
+JaCoCo: 98.8% lines, 88.8% branches, with a per-package gate (80% lines, 75% branches, 100% classes) enforced by `mvn verify` in CI. See [coverage.md](coverage.md).
+PIT: mutation score 89% (624/704), with an 80% gate in a separate workflow. See [mutation.md](mutation.md).
+
 ---
 
 ## 📐 System Architecture
