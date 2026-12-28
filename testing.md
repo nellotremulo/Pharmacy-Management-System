@@ -1,6 +1,6 @@
 # Testing
 
-The backend has **293 JUnit tests** (287 run, 6 disabled on purpose, see below; the tests added in Lab 4 are described in [coverage.md](coverage.md) and [mutation.md](mutation.md)). They run in CI on every push (`mvn -B clean test`) and their Surefire reports are uploaded as an artifact.
+The backend has **324 JUnit tests** (318 run, 6 disabled on purpose, see below; the tests added in Lab 4 are described in [coverage.md](coverage.md) and [mutation.md](mutation.md)). They run in CI on every push (`mvn -B clean verify`) and their Surefire reports are uploaded as an artifact.
 
 ## Tools
 
@@ -56,9 +56,8 @@ Both were found by a failing test first, then fixed (commits `fb65f5d`, `45218e1
 
 ## Other observations
 
-- `MedicineService` calls a medicine "expiring soon" within 7 days, `MedicineExpiry` within 1-30 days: a batch expiring today is neither expired nor expiring soon for the entity. Candidate for a JML contract.
+- ~~Four different "expiring soon" windows~~: fixed in Lab 5 with the JML-specified `ExpiryPolicy` (see [verification.md](verification.md)); a batch expiring today stayed ACTIVE.
 - The sales summary accepts `start > end` without validation.
-- The low-stock report counts "expiring soon" in `(today, today+30)`, exclusive at both ends: a third definition besides the two above.
 - With the database down, login answers 401 instead of 503.
 
 Lab 4 added two more findings: a customer can read any sale by id (IDOR, A01) and medicine names are not HTML-escaped in the reports (stored XSS, A03). It also found a third bug: the PDF export never worked (see coverage.md).

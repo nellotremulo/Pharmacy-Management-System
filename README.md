@@ -31,6 +31,12 @@ The backend ships as a multi-arch Docker image built and published by CI; `docke
 JaCoCo: 98.8% lines, 88.8% branches, with a per-package gate (80% lines, 75% branches, 100% classes) enforced by `mvn verify` in CI. See [coverage.md](coverage.md).
 PIT: mutation score 89% (624/704), with an 80% gate in a separate workflow. See [mutation.md](mutation.md).
 
+## ✅ Formal verification (JML)
+
+[![JML verification](https://github.com/nellotremulo/Pharmacy-Management-System/actions/workflows/jml.yml/badge.svg)](https://github.com/nellotremulo/Pharmacy-Management-System/actions/workflows/jml.yml)
+
+The business rules (expiry windows, stock arithmetic, order validation) live in JML-specified classes in `backend/src/main/java/com/example/pharmacy/domain`, proven by OpenJML ESC (14/14 methods) and checked at runtime with RAC in CI. See [verification.md](verification.md).
+
 ---
 
 ## 📐 System Architecture
