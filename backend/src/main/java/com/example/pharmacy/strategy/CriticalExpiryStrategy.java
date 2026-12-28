@@ -16,8 +16,9 @@ public class CriticalExpiryStrategy implements ExpiryNotificationStrategy {
     
     @Override
     public List<ExpiryNotificationResponse> processNotifications(List<MedicineExpiry> expiredMedicines) {
+        LocalDate today = LocalDate.now();   // once, like the other strategies
         return expiredMedicines.stream()
-                .filter(medicine -> medicine.getExpiryDate().isBefore(LocalDate.now()))
+                .filter(medicine -> medicine.getExpiryDate().isBefore(today))
                 .filter(medicine -> medicine.getQuantity() > 0) // Only medicines with stock
                 .map(this::createCriticalNotification)
                 .collect(Collectors.toList());
