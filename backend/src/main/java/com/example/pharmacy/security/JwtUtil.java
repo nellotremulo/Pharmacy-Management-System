@@ -1,6 +1,7 @@
 package com.example.pharmacy.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
@@ -15,18 +16,17 @@ import java.util.function.Function;
 public class JwtUtil {
     private static final String SECRET = "bXktdmVyeS1sb25nLXN1cGVyLXNlY3JldC1rZXktdGhhdC1pczMyLWJ5dGVzLWxvbmc=";
 
-    private Key getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(SECRET);
-        return Keys.hmacShaKeyFor(keyBytes);
-    }
+    // Built once: decoding the key and building the parser (with its JSON
+    // deserializer) on every call was most of the cost of a request (see benchmarking.md)
+    private final Key signInKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRET));
+    private final JwtParser parser = Jwts.parserBuilder().setSigningKey(signInKey).build();
 
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
     public <T> T extractClaim(String token, Function<Claims, T> resolver) {
-        final Claims claims = Jwts.parserBuilder().setSigningKey(getSignInKey()).build().parseClaimsJws(token).getBody();
-        return resolver.apply(claims);
+        return resolver.apply(parseClaims(token));
     }
 
     public String generateToken(String username, String role) {
@@ -35,16 +35,17 @@ public class JwtUtil {
                 .setSubject(username)
                 .setIssuedAt(new Date(System.currentTimeMillis()))
                 .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 8)) // 8h
-                .signWith(getSignInKey(), SignatureAlgorithm.HS256)
+                .signWith(signInKey, SignatureAlgorithm.HS256)
                 .compact();
     }
 
     public boolean isTokenValid(String token, String username) {
-        final String user = extractUsername(token);
-        return (user.equals(username) && !isTokenExpired(token));
+        // one signature check for both claims (it used to parse the token twice)
+        final Claims claims = parseClaims(token);
+        return claims.getSubject().equals(username) && !claims.getExpiration().before(new Date());
     }
 
-    private boolean isTokenExpired(String token) {
-        return extractClaim(token, Claims::getExpiration).before(new Date());
+    private Claims parseClaims(String token) {
+        return parser.parseClaimsJws(token).getBody();
     }
 }
