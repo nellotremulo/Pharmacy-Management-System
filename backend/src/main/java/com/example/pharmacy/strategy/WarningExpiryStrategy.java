@@ -29,7 +29,7 @@ public class WarningExpiryStrategy implements ExpiryNotificationStrategy {
     }
     
     private ExpiryNotificationResponse createWarningNotification(MedicineExpiry medicine) {
-        long daysUntilExpiry = LocalDate.now().until(medicine.getExpiryDate()).getDays();
+        long daysUntilExpiry = ExpiryDates.daysUntil(LocalDate.now(), medicine.getExpiryDate());
         String message = String.format("⚠️ WARNING: %s (Batch: %s) expires in %d days (%s). Consider discount sale!", 
                 medicine.getMedicine().getName(), 
                 medicine.getBatchNumber(), 

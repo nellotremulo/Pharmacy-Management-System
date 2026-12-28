@@ -28,7 +28,7 @@ public class AdvisoryExpiryStrategy implements ExpiryNotificationStrategy {
     }
     
     private ExpiryNotificationResponse createAdvisoryNotification(MedicineExpiry medicine) {
-        long daysUntilExpiry = LocalDate.now().until(medicine.getExpiryDate()).getDays();
+        long daysUntilExpiry = ExpiryDates.daysUntil(LocalDate.now(), medicine.getExpiryDate());
         String message = String.format("ℹ️ ADVISORY: %s (Batch: %s) will expire in %d days (%s). Monitor stock levels.", 
                 medicine.getMedicine().getName(), 
                 medicine.getBatchNumber(), 
