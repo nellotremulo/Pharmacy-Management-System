@@ -15,6 +15,7 @@
     <jjwt.version>0.11.5</jjwt.version>
     <junit.version>6.1.3</junit.version>
     <jacoco.version>0.8.16</jacoco.version>
+    <pitest.version>1.30.2</pitest.version>
     <mockito.version>5.24.0</mockito.version>
   </properties>
 
@@ -247,6 +248,51 @@
           </configuration>
         </execution>
       </executions>
+    </plugin>
+    <!-- Lab 4: mutation testing. Not bound to the lifecycle: run with
+         `mvn test-compile org.pitest:pitest-maven:mutationCoverage`. -->
+    <plugin>
+      <groupId>org.pitest</groupId>
+      <artifactId>pitest-maven</artifactId>
+      <version>${pitest.version}</version>
+      <dependencies>
+        <dependency>
+          <groupId>org.pitest</groupId>
+          <artifactId>pitest-junit5-plugin</artifactId>
+          <version>1.2.3</version>
+        </dependency>
+      </dependencies>
+      <configuration>
+        <targetClasses>
+          <param>com.example.pharmacy.*</param>
+        </targetClasses>
+        <targetTests>
+          <param>com.example.pharmacy.*</param>
+        </targetTests>
+        <excludedClasses>
+          <param>com.example.pharmacy.PharmacyApplication</param>
+          <param>com.example.pharmacy.util.*</param>
+        </excludedClasses>
+        <!-- Lines that only print to the console (System.out/err.println,
+             printStackTrace) are not mutated: removing them changes no
+             behaviour a test can observe (equivalent mutants). PIT already
+             does the same for the logging frameworks. -->
+        <avoidCallsTo>
+          <avoidCallsTo>java.io.PrintStream</avoidCallsTo>
+          <avoidCallsTo>java.lang.Throwable</avoidCallsTo>
+        </avoidCallsTo>
+        <!-- Quality gates: the goal fails below 80% killed mutants or 80% line coverage -->
+        <mutationThreshold>80</mutationThreshold>
+        <coverageThreshold>80</coverageThreshold>
+        <timeoutConstant>5000</timeoutConstant>
+        <timeoutFactor>1.5</timeoutFactor>
+        <threads>4</threads>
+        <timestampedReports>false</timestampedReports>
+        <outputFormats>
+          <outputFormat>HTML</outputFormat>
+          <outputFormat>XML</outputFormat>
+        </outputFormats>
+      </configuration>
     </plugin>
     </plugins>
   </build>
