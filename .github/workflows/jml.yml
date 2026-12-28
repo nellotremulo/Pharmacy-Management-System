@@ -1,0 +1,63 @@
+name: JML verification
+
+# OpenJML checks the JML contracts of the domain classes:
+#   ESC - static proof for every possible input (fails on any unproven contract)
+#   RAC - contracts compiled into runtime checks, exercised by a driver
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'backend/src/main/java/com/example/pharmacy/domain/**'
+      - 'backend/src/main/java/com/example/pharmacy/entity/ExpiryStatus.java'
+      - 'backend/src/jml/**'
+      - 'backend/jml/**'
+      - '.github/workflows/jml.yml'
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jml-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OPENJML_VERSION: 21.0.30
+
+jobs:
+  openjml:
+    name: OpenJML ESC and RAC
+    # The OpenJML release bundles a JDK built for Ubuntu 24.04
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # ~490 MB: downloaded once per version, then restored from the cache
+      - name: Cache OpenJML
+        id: cache-openjml
+        uses: actions/cache@v5
+        with:
+          path: ~/openjml
+          key: openjml-${{ env.OPENJML_VERSION }}-ubuntu-24.04
+
+      - name: Download OpenJML
+        if: steps.cache-openjml.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$OPENJML_VERSION" -R OpenJML/OpenJML \
+            -p "openjml-ubuntu-24.04-$OPENJML_VERSION.zip" -D "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/openjml-ubuntu-24.04-$OPENJML_VERSION.zip" -d ~/openjml
+
+      - name: ESC (static verification)
+        run: OPENJML=~/openjml/openjml sh jml/run-esc.sh
+
+      - name: RAC (runtime assertion checking)
+        run: OPENJML=~/openjml/openjml sh jml/run-rac.sh
