@@ -1,6 +1,9 @@
 // src/main/java/com/example/pharmacy/service/SaleService.java
 package com.example.pharmacy.service;
 
+import com.example.pharmacy.domain.OrderRules;
+import com.example.pharmacy.domain.StockLevel;
+
 import com.example.pharmacy.entity.*;
 import com.example.pharmacy.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -97,10 +100,13 @@ public class SaleService {
             throw new RuntimeException("Medicine IDs and quantities must have the same length");
         }
         // A zero or negative quantity would leave stock unchanged or even increase it
-        for (Integer quantity : quantities) {
-            if (quantity == null || quantity <= 0) {
-                throw new IllegalArgumentException("Quantity must be a positive number, got: " + quantity);
-            }
+        if (quantities.stream().anyMatch(java.util.Objects::isNull)) {
+            throw new IllegalArgumentException("Quantity must be a positive number, got: null");
+        }
+        int[] requested = quantities.stream().mapToInt(Integer::intValue).toArray();
+        int invalid = OrderRules.firstNonPositive(requested);
+        if (invalid >= 0) {
+            throw new IllegalArgumentException("Quantity must be a positive number, got: " + requested[invalid]);
         }
 
         // Validate user
@@ -126,13 +132,14 @@ public class SaleService {
                     .orElseThrow(() -> new RuntimeException("Medicine not found with id: " + medicineId));
 
             // Check stock availability
-            if (medicine.getQuantity() < quantity) {
+            StockLevel stock = new StockLevel(medicine.getQuantity());
+            if (!stock.canRemove(quantity)) {
                 throw new RuntimeException("Insufficient stock for medicine: " + medicine.getName() +
                         ". Available: " + medicine.getQuantity() + ", Requested: " + quantity);
             }
 
-            // Reduce stock
-            medicine.setQuantity(medicine.getQuantity() - quantity);
+            // Reduce stock (StockLevel guarantees it never goes negative)
+            medicine.setQuantity(stock.remove(quantity).quantity());
             medicineRepository.save(medicine);
 
             // Create sale item
@@ -204,7 +211,8 @@ public class SaleService {
         if (sale.getItems() != null) {
             for (SaleItem item : sale.getItems()) {
                 Medicine medicine = item.getMedicine();
-                int newQuantity = medicine.getQuantity() + item.getQuantity();
+                // add() rejects an overflow instead of wrapping to a negative stock
+                int newQuantity = new StockLevel(medicine.getQuantity()).add(item.getQuantity()).quantity();
                 medicine.setQuantity(newQuantity);
                 medicineRepository.save(medicine);
                 System.out.println("✅ Restored " + item.getQuantity() + " units of " + medicine.getName());
