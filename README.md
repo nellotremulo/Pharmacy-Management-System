@@ -37,6 +37,10 @@ PIT: mutation score 89% (624/704), with an 80% gate in a separate workflow. See 
 
 The business rules (expiry windows, stock arithmetic, order validation) live in JML-specified classes in `backend/src/main/java/com/example/pharmacy/domain`, proven by OpenJML ESC (14/14 methods) and checked at runtime with RAC in CI. See [verification.md](verification.md).
 
+## ⏱️ Microbenchmarks (JMH)
+
+JMH benchmarks for the hot paths (JWT validation on every request, expiry notification job, PDF export), plus benchmarks generated with JU2JMH and a dynamic warm-up with AMBER. Benchmarking found a 31× speed-up in JWT validation (318 → 10 µs). See [benchmarking.md](benchmarking.md).
+
 ---
 
 ## 📐 System Architecture
