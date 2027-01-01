@@ -8,12 +8,12 @@ import java.util.Date;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class JwtUtilTest {
+public class JwtUtilTest {
 
     private final JwtUtil jwt = new JwtUtil();
 
     @Test
-    void tokenCarriesUsernameAndRole() {
+    public void tokenCarriesUsernameAndRole() {
         String token = jwt.generateToken("alice", "ADMIN");
 
         assertEquals("alice", jwt.extractUsername(token));
@@ -21,7 +21,7 @@ class JwtUtilTest {
     }
 
     @Test
-    void tokenExpiresAfterEightHours() {
+    public void tokenExpiresAfterEightHours() {
         String token = jwt.generateToken("alice", "USER");
         Date issued = jwt.extractClaim(token, Claims::getIssuedAt);
         Date expires = jwt.extractClaim(token, Claims::getExpiration);
@@ -30,7 +30,7 @@ class JwtUtilTest {
     }
 
     @Test
-    void tokenIsValidOnlyForItsOwnUser() {
+    public void tokenIsValidOnlyForItsOwnUser() {
         String token = jwt.generateToken("alice", "USER");
 
         assertTrue(jwt.isTokenValid(token, "alice"));
@@ -38,7 +38,7 @@ class JwtUtilTest {
     }
 
     @Test
-    void tamperedTokenIsRejected() {
+    public void tamperedTokenIsRejected() {
         String token = jwt.generateToken("alice", "USER");
         String[] parts = token.split("\\.");
         // payload of another token, original signature
@@ -49,12 +49,12 @@ class JwtUtilTest {
     }
 
     @Test
-    void garbageIsRejected() {
+    public void garbageIsRejected() {
         assertThrows(Exception.class, () -> jwt.extractUsername("not-a-jwt"));
     }
 
     @org.junit.jupiter.api.Test
-    void tokenIsNotValidForAnotherUsername() {
+    public void tokenIsNotValidForAnotherUsername() {
         JwtUtil util = new JwtUtil();
         String token = util.generateToken("bob", "CUSTOMER");
         org.junit.jupiter.api.Assertions.assertTrue(util.isTokenValid(token, "bob"));
